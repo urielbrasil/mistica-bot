@@ -1,57 +1,36 @@
-# WhatsAppBot
+# mistica-bot
 
-Backend Node.js + TypeScript da inteligencia do WhatsAppBot, focado em atendimento consultivo sobre automacao de WhatsApp para negocios.
+Backend Node.js + TypeScript do recepcionista virtual da Hospedagem Mistica no WhatsApp.
 
-## Identity
+## Objetivo
 
-Este repositorio contem apenas a inteligencia do bot:
+Este repositorio contem a inteligencia do bot:
 
-- Meta Developers / WhatsApp Cloud API
-- OpenAI for guided commercial conversations
-- Railway for deployment
-- GitHub for source control and CI-ready structure
+- Meta WhatsApp Cloud API para mensagens
+- OpenAI para respostas guiadas
+- Railway para deploy
+- GitHub para versionamento
 
-O site institucional fica em um projeto separado:
+O foco do bot e atuar como recepcionista da pousada, ajudando com:
 
-- repositorio remoto: [urielbrasil/brasil-smart-service](https://github.com/urielbrasil/brasil-smart-service)
-- pasta local recomendada: `/Users/uribr/Documents/brasil-smart-service`
+- reservas e disponibilidade
+- check-in e check-out
+- quartos, comodidades e regras
+- localizacao e chegada
+- alteracao, confirmacao ou cancelamento de reserva
+- triagem e repasse para recepcao humana
 
-Este repositorio deve espelhar o proposito de `urielbrasil/WhatsAppBot`: backend, webhook, integracoes e logica conversacional.
+## O que esta implementado
 
-## What this project does now
+- webhook de verificacao e entrada do WhatsApp
+- menu inicial de atendimento da pousada
+- memoria curta por numero de telefone
+- respostas em portugues do Brasil com contexto de hospedagem
+- coleta de dados de reserva quando necessario
+- repasse para recepcao humana em excecoes ou confirmacoes operacionais
+- deploy pronto para Railway
 
-- Exposes a WhatsApp webhook endpoint for Meta verification and incoming messages
-- Reads WhatsApp and OpenAI secrets from environment variables
-- Starts the conversation with a menu of automation goals
-- Supports an `Outros` path for custom automation needs
-- Asks which service, process, or business step should be automated
-- Explains how the contracted service would be implemented and operate in practice
-- Keeps a short in-memory conversation state per WhatsApp number
-- Uses OpenAI to generate Portuguese-BR consultative replies
-- Is ready to deploy on Railway
-
-## Local separation
-
-Estrutura local recomendada:
-
-```text
-/Users/uribr/Documents/
-  WhatsAppBot-or-whatsapp-bot/
-  brasil-smart-service/
-```
-
-Se este diretorio ainda estiver com um nome provisório, ele já está organizado internamente para ser movido depois sem depender do projeto do site.
-
-## Suggested stack
-
-- Editor: Visual Studio Code
-- Runtime: Node.js 20+
-- Repo hosting: GitHub
-- Hosting: Railway
-- Messaging: Meta WhatsApp Cloud API
-- AI: OpenAI Responses API
-
-## Quick start
+## Inicio rapido
 
 ```bash
 npm install
@@ -59,58 +38,84 @@ cp .env.example .env
 npm run dev
 ```
 
-Open `http://localhost:3000/health`.
+Abra `http://localhost:3000/health`.
 
-## Environment variables
+## Variaveis de ambiente
 
-Copy `.env.example` to `.env` and fill in:
+Preencha no `.env` e depois replique no Railway:
 
-- `WHATSAPP_VERIFY_TOKEN`: your custom verification token from Meta
-- `WHATSAPP_ACCESS_TOKEN`: permanent or long-lived system user token
-- `WHATSAPP_PHONE_NUMBER_ID`: the phone number ID from WhatsApp Cloud API
-- `OPENAI_API_KEY`: your OpenAI API key
-- `OPENAI_MODEL`: default is `gpt-4.1-mini`
+- `WHATSAPP_VERIFY_TOKEN`: token de verificacao do webhook da Meta
+- `WHATSAPP_ACCESS_TOKEN`: token da WhatsApp Cloud API
+- `WHATSAPP_PHONE_NUMBER_ID`: phone number ID da Meta
+- `OPENAI_API_KEY`: chave da OpenAI
+- `OPENAI_MODEL`: padrao `gpt-4.1-mini`
+- `BOOKING_API_KEY`: opcional por enquanto, para futura integracao direta com Booking.com
+- `BOOKING_PROPERTY_ID`: opcional por enquanto, identificador da propriedade na Booking
 
-## Meta / WhatsApp setup
+## Railway
 
-1. Create a Meta app in [Meta for Developers](https://developers.facebook.com/).
-2. Add the WhatsApp product.
-3. Set the callback URL to:
+1. Conecte o repositorio `urielbrasil/mistica-bot` no Railway.
+2. Abra o servico e entre em `Variables`.
+3. Crie uma variavel por linha com o nome exato da `.env.example`.
+4. Cole os valores e salve.
+5. Redeploy o servico.
 
-   `https://your-railway-domain.up.railway.app/webhooks/whatsapp`
+Exemplo de variaveis obrigatorias:
 
-4. Set the verify token to the same value used in `.env`.
-5. Subscribe to message webhook events.
-6. Add your WhatsApp test number or production number.
-7. For the Meta test sandbox, allow the registered recipient number `+55 35 92001 3266` to receive messages from the test sender `+1 555 144 7602`.
+```text
+WHATSAPP_VERIFY_TOKEN=...
+WHATSAPP_ACCESS_TOKEN=...
+WHATSAPP_PHONE_NUMBER_ID=...
+OPENAI_API_KEY=...
+OPENAI_MODEL=gpt-4.1-mini
+```
 
-## Railway deploy
+Se ja tiver a chave da Booking:
 
-1. Push this repo to GitHub as the bot/intelligence project.
-2. In Railway, create a new project from the GitHub repo.
-3. Add all variables from `.env.example` to Railway environment variables.
-4. Deploy.
-5. Copy the Railway public URL and use it in Meta webhook configuration.
+```text
+BOOKING_API_KEY=...
+BOOKING_PROPERTY_ID=...
+```
 
-## Conversation flow
+## Como incluir a key da Booking no Railway
 
-1. User sends any message to the WhatsApp number.
-2. Bot replies with a menu of automation goals.
-3. User chooses a goal or `Outros`.
-4. Bot asks which service, process, or business step should be automated.
-5. Bot explains how Brasil Smart would implement the automation in that case.
-6. Every next message continues the conversation as consultative guidance about setup, operation, and next steps.
+No link do Railway que voce enviou:
 
-Send `menu` at any point to restart the flow.
+1. Abra o servico correto.
+2. Entre em `Variables`.
+3. Clique em `New Variable`.
+4. Adicione `BOOKING_API_KEY` no campo de nome.
+5. Cole a chave no campo de valor.
+6. Se tiver o identificador da propriedade, adicione tambem `BOOKING_PROPERTY_ID`.
+7. Salve e rode um novo deploy.
 
-## Recommended next implementation
+Hoje o projeto aceita essas variaveis, mas a consulta direta a Booking ainda deve ser ligada conforme o endpoint/API real disponivel na sua conta.
 
-1. Persist conversation state in Redis or PostgreSQL so Railway restarts do not reset active consultations.
-2. Add WhatsApp templates for proactive re-engagement.
-3. Add admin analytics for business type, product, and conversion stage.
-4. Add optional CRM handoff when a qualified conversation should become a real lead.
+## Fluxo atual
 
-## Project structure
+1. O hospede envia mensagem no WhatsApp.
+2. O bot mostra o menu de atendimento.
+3. O hospede escolhe o assunto.
+4. O bot orienta, pede dados da reserva quando necessario e continua o atendimento.
+5. Quando houver excecao ou confirmacao manual, o bot direciona para a recepcao humana.
+
+Envie `menu` a qualquer momento para reiniciar o fluxo.
+
+## Melhor caminho para evoluir
+
+### Opcao 1: bot recepcionista informativo
+
+Mais rapido para colocar no ar. O bot responde regras, chegada, acomodacoes e coleta dados para a equipe humana.
+
+### Opcao 2: bot com pre-check-in e triagem
+
+Melhor custo-beneficio. Alem de responder, coleta nome, datas, quantidade de hospedes, pet, horario previsto de chegada e observacoes.
+
+### Opcao 3: bot com integracao direta a reservas
+
+Melhor experiencia operacional. O bot consulta reserva, confirma status, localiza codigo, apoia alteracoes e reduz trabalho manual. Depende da API/escopo real da sua conta Booking.com ou de um middleware proprio.
+
+## Estrutura
 
 ```text
 src/
@@ -119,7 +124,3 @@ src/
   data/
   services/
 ```
-
-## Suggested future rename
-
-Quando quiser alinhar o nome da pasta local com o GitHub, o ideal é renomear este diretorio para algo como `WhatsAppBot` ou `whatsapp-bot`.

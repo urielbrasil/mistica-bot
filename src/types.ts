@@ -1,8 +1,8 @@
 export type ConversationStage =
-  | "awaiting_automation_choice"
-  | "awaiting_custom_automation"
-  | "awaiting_service_to_automate"
-  | "in_consultation";
+  | "awaiting_topic_choice"
+  | "awaiting_custom_topic"
+  | "awaiting_topic_details"
+  | "in_service";
 
 export type AutomationOption = {
   id: string;
@@ -15,18 +15,18 @@ export type ConversationState = {
   customerName: string;
   customerPhone: string;
   stage: ConversationStage;
-  selectedAutomation?: string;
-  selectedAutomationLabel?: string;
-  serviceToAutomate?: string;
-  implementationSummary?: string;
+  selectedTopic?: string;
+  selectedTopicLabel?: string;
+  guestNeed?: string;
+  serviceSummary?: string;
   turns: number;
   lastUpdatedAt: string;
 };
 
 export type ConsultationReplyInput = {
   customerName: string;
-  automationGoal: string;
-  serviceToAutomate: string;
+  topicLabel: string;
+  guestNeed: string;
   customerMessage: string;
-  implementationSummary: string;
+  serviceSummary: string;
 };

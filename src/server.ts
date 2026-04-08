@@ -19,7 +19,7 @@ app.get("/health", (_req, res) => {
 
   res.json({
     ok: missingSecrets.length === 0,
-    service: "whatsapp-bot",
+    service: "mistica-bot",
     missingSecrets
   });
 });
@@ -92,5 +92,5 @@ app.post("/webhooks/whatsapp", async (req, res) => {
 });
 
 app.listen(config.PORT, () => {
-  console.log(`whatsapp-bot listening on port ${config.PORT}`);
+  console.log(`mistica-bot listening on port ${config.PORT}`);
 });

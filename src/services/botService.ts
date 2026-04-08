@@ -9,6 +9,7 @@ import {
 } from "./stateService.js";
 import { automationOptions } from "../data/automationOptions.js";
 import { AutomationOption, ConversationState } from "../types.js";
+import { propertyProfile } from "../data/propertyProfile.js";
 
 const restartKeywords = ["menu", "reiniciar", "reset", "comecar", "iniciar", "inicio"];
 
@@ -22,12 +23,14 @@ function buildBusinessMenu(input?: {
   const lines: string[] = [];
 
   if (includeGreeting) {
-    lines.push(`Ola, ${firstName}. A Brasil Smart transforma seu WhatsApp em um canal inteligente de atendimento, qualificacao e vendas.`);
+    lines.push(
+      `Ola, ${firstName}. Eu sou a recepcao virtual da ${propertyProfile.businessName} e posso ajudar com reservas, chegada, hospedagem e suporte da sua estadia.`
+    );
     lines.push("");
   }
 
   lines.push(
-    "Escolha o tipo de resultado que voce quer colocar para funcionar no seu WhatsApp:",
+    "Escolha o assunto do seu atendimento:",
     ...automationOptions.map((option) => `${option.menuNumber}. ${option.label}`),
     "",
     "Se quiser recomecar a qualquer momento, envie: menu"
@@ -64,7 +67,7 @@ function createBaseState(input: {
   return {
     customerName: input.customerName?.trim() || "Cliente",
     customerPhone: input.customerPhone,
-    stage: "awaiting_automation_choice",
+    stage: "awaiting_topic_choice",
     turns: 0,
     lastUpdatedAt: new Date().toISOString()
   };
@@ -101,7 +104,7 @@ export async function handleBotMessage(input: {
     saveConversationState(state);
   }
 
-  if (state.stage === "awaiting_automation_choice") {
+  if (state.stage === "awaiting_topic_choice") {
     const selectedOption = resolveBusinessOption(customerMessage);
 
     if (!selectedOption) {
@@ -114,45 +117,59 @@ export async function handleBotMessage(input: {
     if (selectedOption.id === "outros") {
       saveConversationState({
         ...state,
-        stage: "awaiting_custom_automation"
+        stage: "awaiting_custom_topic"
       });
 
-      return "Certo. Que atendimento, processo ou operacao voce quer automatizar no seu WhatsApp?";
+      return "Certo. Me diga qual e a sua duvida ou necessidade sobre a hospedagem.";
+    }
+
+    if (selectedOption.id === "falar-recepcao") {
+      saveConversationState({
+        ...state,
+        stage: "in_service",
+        selectedTopic: selectedOption.id,
+        selectedTopicLabel: selectedOption.label,
+        guestNeed: "falar diretamente com a recepcao",
+        serviceSummary:
+          "Atendimento direcionado para recepcao humana em casos que exigem confirmacao manual."
+      });
+
+      return "Posso encaminhar seu atendimento para a recepcao. Para agilizar, me envie seu nome completo, datas da hospedagem e, se houver, o codigo da reserva.";
     }
 
     saveConversationState({
       ...state,
-      stage: "awaiting_service_to_automate",
-      selectedAutomation: selectedOption.id,
-      selectedAutomationLabel: selectedOption.label
+      stage: "awaiting_topic_details",
+      selectedTopic: selectedOption.id,
+      selectedTopicLabel: selectedOption.label
     });
 
-    return `Certo. Qual servico, processo ou etapa do seu negocio voce quer automatizar com foco em ${selectedOption.label}? Ex.: atendimento inicial, triagem, agendamento, recuperacao de leads ou suporte.`;
+    return `Certo. Me diga o que voce precisa sobre ${selectedOption.label}. Se ja tiver reserva, pode enviar nome completo, datas e codigo da reserva.`;
   }
 
-  if (state.stage === "awaiting_custom_automation") {
+  if (state.stage === "awaiting_custom_topic") {
     saveConversationState({
       ...state,
-      stage: "awaiting_service_to_automate",
-      selectedAutomation: "custom",
-      selectedAutomationLabel: customerMessage
+      stage: "awaiting_topic_details",
+      selectedTopic: "custom",
+      selectedTopicLabel: customerMessage
     });
 
-    return `Entendi. Qual servico, processo ou etapa voce quer automatizar nesse contexto de ${customerMessage}?`;
+    return `Entendi. Me explique um pouco mais sobre esse assunto para eu te orientar da forma certa.`;
   }
 
-  if (state.stage === "awaiting_service_to_automate") {
+  if (state.stage === "awaiting_topic_details") {
     const scenarioSummary = await createScenarioIntroduction({
       customerName: state.customerName,
-      automationGoal: state.selectedAutomationLabel ?? "automacao comercial",
-      serviceToAutomate: customerMessage
+      topicLabel: state.selectedTopicLabel ?? "atendimento geral",
+      guestNeed: customerMessage
     });
 
     saveConversationState({
       ...state,
-      stage: "in_consultation",
-      serviceToAutomate: customerMessage,
-      implementationSummary: scenarioSummary,
+      stage: "in_service",
+      guestNeed: customerMessage,
+      serviceSummary: scenarioSummary,
       turns: state.turns + 1
     });
 
@@ -161,17 +178,17 @@ export async function handleBotMessage(input: {
 
   const scenarioReply = await generateScenarioReply({
     customerName: state.customerName,
-    automationGoal: state.selectedAutomationLabel ?? "automacao comercial",
-    serviceToAutomate: state.serviceToAutomate ?? "atendimento inicial",
+    topicLabel: state.selectedTopicLabel ?? "atendimento geral",
+    guestNeed: state.guestNeed ?? "duvida sobre hospedagem",
     customerMessage,
-    implementationSummary:
-      state.implementationSummary ??
-      "Implantacao consultiva no WhatsApp com atendimento inteligente, qualificacao automatica e repasse para a equipe no momento certo."
+    serviceSummary:
+      state.serviceSummary ??
+      "Atendimento inicial de hospedagem com orientacao clara, coleta de dados da reserva e repasse para humano quando necessario."
   });
 
   saveConversationState({
     ...state,
-    stage: "in_consultation",
+    stage: "in_service",
     turns: state.turns + 1
   });
 

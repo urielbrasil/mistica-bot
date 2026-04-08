@@ -10,7 +10,9 @@ const envSchema = z.object({
   WHATSAPP_ACCESS_TOKEN: z.string().min(1).optional(),
   WHATSAPP_PHONE_NUMBER_ID: z.string().min(1).optional(),
   OPENAI_API_KEY: z.string().min(1).optional(),
-  OPENAI_MODEL: z.string().default("gpt-4.1-mini")
+  OPENAI_MODEL: z.string().default("gpt-4.1-mini"),
+  BOOKING_API_KEY: z.string().min(1).optional(),
+  BOOKING_PROPERTY_ID: z.string().min(1).optional()
 });
 
 export const config = envSchema.parse(process.env);

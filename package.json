@@ -1,7 +1,7 @@
 {
-  "name": "whatsapp-bot",
+  "name": "mistica-bot",
   "version": "0.1.0",
-  "description": "WhatsAppBot intelligence backend for sales simulation with OpenAI and Meta WhatsApp Cloud API.",
+  "description": "WhatsApp receptionist bot for Hospedagem Mistica with OpenAI and Meta WhatsApp Cloud API.",
   "private": true,
   "type": "module",
   "engines": {

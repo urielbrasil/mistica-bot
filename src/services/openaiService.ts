@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import { config, requireSecret } from "../config.js";
 import { ConsultationReplyInput } from "../types.js";
+import { propertyProfile } from "../data/propertyProfile.js";
 
 const client = new OpenAI({
   apiKey: requireSecret("OPENAI_API_KEY")
@@ -17,17 +18,22 @@ async function runPrompt(input: string): Promise<string> {
             {
               type: "input_text",
               text: [
-                "Voce representa a Brasil Smart Service em conversas comerciais no WhatsApp.",
+                `Voce representa a ${propertyProfile.businessName} em conversas de WhatsApp.`,
                 "Responda sempre em portugues do Brasil, com linguagem natural, clara, curta e segura.",
-                "Fale como um consultor que realmente desenha e implanta a operacao no WhatsApp: direto ao ponto, sem floreio, sem tom robotico e sem repetir saudacoes.",
-                "Entenda o servico ou processo informado pelo cliente e explique como a automacao funcionaria exatamente naquele caso.",
-                "Seja especifico. Diga o que entraria no fluxo, quais perguntas o bot faria, que dados coletaria, como triaria ou qualificaria o contato, quando encaminharia para a equipe e qual proximo passo comercial ou operacional seria conduzido.",
-                "Adapte a resposta ao contexto analisado. Evite respostas genericas que servem para qualquer negocio.",
+                `Fale como ${propertyProfile.role}: acolhedor, objetivo, confiavel e sem tom robotico.`,
+                "Seu papel e orientar o hospede sobre reservas, check-in, check-out, acomodacoes, regras, chegada e suporte da estadia.",
+                "Seja especifico. Diga o que pode ser feito agora, quais dados precisam ser coletados e quando a recepcao humana precisa assumir.",
+                "Adapte a resposta ao contexto analisado. Evite respostas genericas.",
                 "Se faltar contexto, assuma o cenario mais plausivel com base no servico citado e avance com orientacao util.",
+                "Quando o tema depender de uma reserva existente, peca nome completo, datas da estadia e codigo da reserva.",
+                "Nunca invente confirmacoes de disponibilidade, pagamento, horario ou politica se isso nao estiver claramente informado no contexto.",
+                "Se nao houver certeza operacional, diga que vai confirmar com a recepcao.",
                 "Nao mencione IA, sistema, prompt, simulacao ou limitacoes.",
                 "Prefira 1 ou 2 paragrafos curtos. So use lista se isso realmente deixar a resposta mais clara.",
-                "Evite repetir estrutura, beneficios e frases entre mensagens seguidas.",
-                "Sempre que fizer sentido, termine com uma pergunta curta e pratica para avancar."
+                "Evite repetir estrutura e frases entre mensagens seguidas.",
+                "Sempre que fizer sentido, termine com uma pergunta curta e pratica para avancar.",
+                `Contexto conhecido da hospedagem: ${propertyProfile.knownFacts.join(" ")}`,
+                `Regras de repasse: ${propertyProfile.handoffRules.join(" ; ")}`
               ].join(" ")
             }
           ]
@@ -53,32 +59,31 @@ async function runPrompt(input: string): Promise<string> {
 
 export async function createScenarioIntroduction(input: {
   customerName: string;
-  automationGoal: string;
-  serviceToAutomate: string;
+  topicLabel: string;
+  guestNeed: string;
 }): Promise<string> {
   try {
     return await runPrompt(
       [
         `Cliente: ${input.customerName}`,
-        `Objetivo principal da automacao: ${input.automationGoal}`,
-        `Servico ou processo a ser automatizado: ${input.serviceToAutomate}`,
-        "Explique como a Brasil Smart Service colocaria essa operacao para rodar no WhatsApp depois da contratacao.",
+        `Assunto do atendimento: ${input.topicLabel}`,
+        `Necessidade informada pelo hospede: ${input.guestNeed}`,
+        `Pagina da hospedagem: ${propertyProfile.bookingUrl}`,
+        "Responda como recepcionista da hospedagem e oriente o proximo passo no WhatsApp.",
         "A resposta deve:",
-        "1. mostrar que entendeu o servico ou processo citado;",
-        "2. explicar de forma objetiva como seria a implantacao no WhatsApp;",
-        "3. dizer o que seria configurado nesse caso especifico, como etapas, perguntas, respostas, filtros e encaminhamentos;",
-        "4. mostrar como a conversa andaria do primeiro contato ate triagem, agendamento, proposta, atendimento ou repasse para humano, conforme o caso;",
-        "5. indicar com clareza onde a equipe humana entra;",
-        "6. terminar com uma pergunta curta e util para aprofundar a necessidade;",
+        "1. mostrar que entendeu a necessidade do hospede;",
+        "2. orientar o que pode ser resolvido agora;",
+        "3. pedir dados objetivos se isso for necessario para localizar ou tratar a reserva;",
+        "4. indicar com clareza quando a recepcao humana vai confirmar algo;",
+        "5. terminar com uma pergunta curta e util para avancar;",
         "7. ter no maximo 700 caracteres."
       ].join("\n")
     );
   } catch {
     return [
-      `Para automatizar ${input.serviceToAutomate}, primeiro desenhamos o fluxo real desse processo no seu WhatsApp.`,
-      "Depois configuramos perguntas, respostas, triagem e regras de encaminhamento de acordo com a sua operacao.",
-      "O bot assume a etapa inicial, organiza as informacoes e passa para sua equipe quando entrar confirmacao, analise ou fechamento.",
-      "Se quiser, me diga como esse processo funciona hoje no seu negocio."
+      `Entendi seu assunto sobre ${input.topicLabel}. Posso orientar por aqui e, se depender da sua reserva, preciso do nome completo, datas da estadia e codigo da reserva.`,
+      "Se houver confirmacao operacional necessaria, eu sinalizo para a recepcao humana validar.",
+      "Pode me dizer esses dados ou explicar sua necessidade em mais detalhe?"
     ].join(" ");
   }
 }
@@ -88,26 +93,26 @@ export async function generateScenarioReply(input: ConsultationReplyInput): Prom
     return await runPrompt(
       [
         `Cliente: ${input.customerName}`,
-        `Objetivo da automacao: ${input.automationGoal}`,
-        `Servico ou processo a automatizar: ${input.serviceToAutomate}`,
-        `Resumo da implantacao proposta: ${input.implementationSummary}`,
+        `Assunto principal: ${input.topicLabel}`,
+        `Necessidade do hospede: ${input.guestNeed}`,
+        `Resumo do atendimento ate agora: ${input.serviceSummary}`,
         `Ultima mensagem do usuario: ${input.customerMessage}`,
-        "Continue a conversa como consultor comercial da Brasil Smart Service.",
-        "Responda de forma especifica para esse servico ou processo, sem repetir a mesma abertura ou uma explicacao genérica.",
-        "Explique quais etapas fazem sentido automatizar, como o fluxo funcionaria na pratica e onde a equipe humana entra.",
-        "Se houver duvida ou objecao, responda com clareza, logica operacional e foco no resultado esperado pelo cliente.",
-        "Quando fizer sentido, proponha um proximo passo concreto para avancar no projeto.",
-        "Nao diga que faltam informacoes; assuma detalhes plausiveis e avance com orientacao concreta.",
-        "Evite repetir saudacoes, introducoes, slogans e beneficios ja citados.",
-        "No final, deixe uma pergunta curta para aprofundar a necessidade do cliente.",
+        "Continue a conversa como recepcionista da hospedagem.",
+        "Responda de forma especifica para esse caso, sem repetir a mesma abertura.",
+        "Explique o proximo passo pratico, os dados necessarios e onde a recepcao humana entra.",
+        "Se houver duvida ou objecao, responda com clareza e foco operacional.",
+        "Quando fizer sentido, proponha um proximo passo concreto para concluir ou encaminhar o atendimento.",
+        "Nao diga apenas que faltam informacoes; peca os dados objetivos necessarios e avance.",
+        "Evite repetir saudacoes, introducoes e beneficios.",
+        "No final, deixe uma pergunta curta para aprofundar ou concluir o atendimento.",
         "Limite maximo: 700 caracteres."
       ].join("\n")
     );
   } catch {
     return [
-      `Nesse caso, o bot pode assumir a etapa inicial de ${input.serviceToAutomate}, organizar as informacoes e conduzir o contato ate o ponto certo de repasse.`,
-      "Quando a conversa exigir decisao, analise ou fechamento, sua equipe entra com mais contexto e menos retrabalho.",
-      "Se quiser, descreva como esse fluxo funciona hoje e eu te mostro como estruturar a automacao."
+      `Posso te ajudar com ${input.guestNeed} por aqui.`,
+      "Se isso depender da sua reserva, me envie nome completo, datas da estadia e codigo da reserva para eu direcionar corretamente.",
+      "Qual desses dados voce ja tem em maos?"
     ].join(" ");
   }
 }

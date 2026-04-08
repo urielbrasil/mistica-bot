@@ -2,39 +2,45 @@ import { AutomationOption } from "../types.js";
 
 export const automationOptions: AutomationOption[] = [
   {
-    id: "atendimento",
-    label: "Atendimento inteligente",
-    keywords: ["1", "atendimento", "suporte", "duvidas", "cliente"],
+    id: "reservas",
+    label: "Reservas e disponibilidade",
+    keywords: ["1", "reserva", "reservas", "disponibilidade", "diaria", "diarias"],
     menuNumber: 1
   },
   {
-    id: "qualificacao",
-    label: "Qualificacao de leads",
-    keywords: ["2", "qualificacao", "leads", "triagem", "lead"],
+    id: "checkin",
+    label: "Check-in e check-out",
+    keywords: ["2", "check-in", "checkin", "check-out", "checkout", "entrada", "saida"],
     menuNumber: 2
   },
   {
-    id: "vendas",
-    label: "Vendas no WhatsApp",
-    keywords: ["3", "vendas", "comercial", "conversao", "recuperacao"],
+    id: "acomodacoes",
+    label: "Quartos, comodidades e regras",
+    keywords: ["3", "quarto", "quartos", "comodidades", "regras", "pet", "pets"],
     menuNumber: 3
   },
   {
-    id: "agendamentos",
-    label: "Agendamentos e confirmacoes",
-    keywords: ["4", "agendamento", "agendamentos", "confirmacoes", "agenda"],
+    id: "chegada",
+    label: "Localizacao e chegada",
+    keywords: ["4", "localizacao", "chegada", "endereco", "como chegar", "mapa"],
     menuNumber: 4
   },
   {
-    id: "pos-venda",
-    label: "Relacionamento e pos-venda",
-    keywords: ["5", "pos-venda", "relacionamento", "fidelizacao", "suporte interno"],
+    id: "reserva_existente",
+    label: "Alterar, confirmar ou cancelar reserva",
+    keywords: ["5", "alterar", "confirmar", "cancelar", "reserva existente", "codigo"],
     menuNumber: 5
   },
   {
-    id: "outros",
-    label: "Outros",
-    keywords: ["6", "outros", "outro"],
+    id: "falar-recepcao",
+    label: "Falar com a recepcao",
+    keywords: ["6", "recepcao", "humano", "atendente", "falar com a recepcao"],
     menuNumber: 6
+  },
+  {
+    id: "outros",
+    label: "Outros assuntos",
+    keywords: ["7", "outros", "outro"],
+    menuNumber: 7
   }
 ];
